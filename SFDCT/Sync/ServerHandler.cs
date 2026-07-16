@@ -2,6 +2,8 @@
 using Networking.LidgrenAdapter;
 using SDR.Networking;
 using SFD;
+using SFD.States;
+using SFDCT.Game;
 
 namespace SFDCT.Sync;
 
@@ -10,6 +12,90 @@ internal static class ServerHandler
 {
     internal const float SERVER_MOVEMENT_TOGGLE_TIME_MS_FORCE_TRUE = -1f;
     internal const float SERVER_MOVEMENT_TOGGLE_TIME_MS_FORCE_FALSE = -2f;
+
+    internal static bool OnlineMouseState = false;
+    internal static List<OnlineMouse> OnlineMouseList = [];
+
+    internal static void SyncMouseState(Server server)
+    {
+        var data = new ExNetMessage.MouseServerStateUpdate.Data()
+        {
+            State = OnlineMouseState,
+        };
+
+        MessageHandler.Send(server, ExMessageType.MouseStateChangeSignal, data);
+    }
+
+    internal static void HandleExDataMessage(Server server, NetMessage.MessageData messageData, NetIncomingMessage incomingMessage, NetConnection connection)
+    {
+        GameConnectionTag incomingTag = connection.GameConnectionTag();
+
+        var messageType = (ExMessageType)incomingMessage.ReadByte();
+        switch (messageType)
+        {
+            default:
+                ConsoleOutput.ShowMessage(ConsoleOutputType.Error, $"Server: ExMessageType '{messageType}' not implemented!");
+                break;
+            case ExMessageType.MouseClientUpdate:
+                if (incomingTag == null) break;
+                if (!incomingTag.IsModerator) break;
+
+                var mouseUpdateData = ExNetMessage.MouseClientUpdate.Read(incomingMessage);
+
+                var onlineMouse = OnlineMouseList.Where(o => o.GameConnectionTag() == incomingTag).FirstOrDefault();
+                if (onlineMouse == null)
+                {
+                    onlineMouse = new OnlineMouse(incomingTag);
+                    OnlineMouseList.Add(onlineMouse);
+                }
+
+                onlineMouse.NetUpdate = NetTime.Now;
+                onlineMouse.SetData(mouseUpdateData);
+                break;
+            case ExMessageType.ProfileChangeRequest:
+                if (incomingTag == null) break;
+
+                var profileChangeData = ExNetMessage.ProfileChangeRequest.Read(incomingMessage);
+
+                if (profileChangeData.PlayerIndex >= incomingTag.GameUsers.Length) break;
+                if (profileChangeData.Profile == null) break;
+
+                var gameUser = incomingTag.GameUsers[profileChangeData.PlayerIndex];
+                if (gameUser == null) break;
+
+                gameUser.Profile = profileChangeData.Profile;
+                gameUser.Profile.Updated = true;
+
+                server.SyncGameUserInfo(gameUser);
+
+                if (gameUser.GameSlot != null)
+                {
+                    server.SyncGameSlotInfo(gameUser.GameSlot);
+                }
+
+                break;
+        }
+    }
+
+    internal static void UpdateWorld(Server server, GameWorld world, float chunkMs, float totalMs, bool isLast, bool isFirst)
+    {
+        var currentState = world.m_game.CurrentState;
+        if (currentState is State.Game && OnlineMouseState && isLast)
+        {
+            for (int i = OnlineMouseList.Count - 1; i >= 0; i--)
+            {
+                var onlineMouse = OnlineMouseList[i];
+                if (onlineMouse.IsInactive)
+                {
+                    onlineMouse.Dispose();
+                    OnlineMouseList.RemoveAt(i);
+                    continue;
+                }
+
+                onlineMouse.Update(world);
+            }
+        }
+    }
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(Server), nameof(Server.updateForcedServerMovement))]
@@ -56,38 +142,14 @@ internal static class ServerHandler
         }
     }
 
-    internal static void HandleCustomMessage(Server server, ExMessageData messageData, NetIncomingMessage incomingMessage, NetConnection connection)
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(Server), nameof(Server.HandleDataMessage))]
+    private static bool CheckExMessage(Server __instance, NetMessage.MessageData messageData, NetIncomingMessage msg, NetConnection netConnection)
     {
-        GameConnectionTag incomingTag = connection.GameConnectionTag();
+        if (messageData.MessageType != ExNetMessage.EX_MESSAGE_MESSAGE_TYPE) return true;
 
-        switch (messageData.Type)
-        {
-            case ExMessageDataType.ProfileChangeRequest:
-                if (incomingTag == null) break;
-
-                var userIndex = (int)messageData.Data[0];
-
-                if (userIndex >= 0 && userIndex < incomingTag.GameUsers.Length)
-                {
-                    var gameUser = incomingTag.GameUsers[userIndex];
-                    var profile = (Profile)messageData.Data[1];
-
-                    if (gameUser != null && profile != null)
-                    {
-                        gameUser.Profile = profile;
-                        gameUser.Profile.Updated = true;
-
-                        server.SyncGameUserInfo(gameUser);
-
-                        if (gameUser.GameSlot != null)
-                        {
-                            server.SyncGameSlotInfo(gameUser.GameSlot);
-                        }
-                        MessageHandler.Send(server, new(ExMessageDataType.ProfileChangeRequest));
-                    }
-                }
-                break;
-        }
+        HandleExDataMessage(__instance, messageData, msg, netConnection);
+        return false;
     }
 
     //internal static bool HandleConnectRequest(Server server, NetConnection connection, ref NetMessage.Connection.ConnectRequest.Data connectData)
@@ -100,16 +162,6 @@ internal static class ServerHandler
 
     //    return false;
     //}
-
-    [HarmonyPrefix]
-    [HarmonyPatch(typeof(Server), nameof(Server.HandleDataMessage))]
-    private static bool CheckExMessage(Server __instance, NetMessage.MessageData messageData, NetIncomingMessage msg, NetConnection netConnection)
-    {
-        if (messageData.MessageType != MessageHandler.ExMessageType) return true;
-
-        HandleCustomMessage(__instance, MessageHandler.Read(msg, messageData), msg, netConnection);
-        return false;
-    }
 
     //[HarmonyTranspiler]
     //[HarmonyPatch(typeof(Server), nameof(Server.DoReadRun))]
@@ -204,13 +256,6 @@ internal static class ServerHandler
     //    return code;
     //}
 
-    //[HarmonyPrefix]
-    //[HarmonyPatch(typeof(Server), nameof(Server.Shutdown), [typeof(bool)])]
-    //private static void ServerShutdown(Server __instance)
-    //{
-
-    //}
-
     [HarmonyPostfix]
     [HarmonyPatch(typeof(Server), nameof(Server.HandleChatMessage))]
     private static void Server_HandleChatMessage_Postfix_SecurityChecks(ref bool __result, GameUser senderGameUser, string stringMsg)
@@ -223,5 +268,20 @@ internal static class ServerHandler
         // the chat's textbox max character limit
         var maxChars = GameChat.m_textbox.maxChars;
         __result = stringMsg.Length <= maxChars;
+    }
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(Server), nameof(Server.Start))]
+    private static void ServerStart(Server __instance)
+    {
+
+    }
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(Server), nameof(Server.Shutdown), [typeof(bool)])]
+    private static void ServerShutdown(Server __instance)
+    {
+        OnlineMouseState = false;
+        OnlineMouseList.Clear();
     }
 }

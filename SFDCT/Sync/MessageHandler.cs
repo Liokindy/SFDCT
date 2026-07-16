@@ -8,71 +8,55 @@ namespace SFDCT.Sync;
 [HarmonyPatch]
 internal static partial class MessageHandler
 {
-    internal static readonly NET_DELIVERY ExMessageDelivery = new(NetDeliveryMethod.ReliableOrdered, 31);
-    internal const MessageType ExMessageType = (MessageType)33; // MessageTypes 33, 34 and 36 are unused and not read by vanilla clients
-
-    internal static void Send(ClientServerBase owner, ExMessageData data, NetConnection except = null, NetConnection single = null)
+    internal static void Send(ClientServerBase owner, ExMessageType messageType, object information, NetConnection except = null, NetConnection single = null)
     {
         NetOutgoingMessage outgoingMessage;
+        NET_DELIVERY delivery;
 
         if (owner is Client ownerClient)
         {
-            outgoingMessage = Write(ownerClient.m_client.CreateMessage(), data);
+            outgoingMessage = Write(messageType, information, ownerClient.m_client.CreateMessage(), out delivery);
 
-            ownerClient.m_client.SendMessage(outgoingMessage, ExMessageDelivery.Method, ExMessageDelivery.Channel);
+            ownerClient.m_client.SendMessage(outgoingMessage, delivery.Method, delivery.Channel);
         }
         else if (owner is Server ownerServer)
         {
-            outgoingMessage = Write(ownerServer.m_server.CreateMessage(), data);
+            outgoingMessage = Write(messageType, information, ownerServer.m_server.CreateMessage(), out delivery);
 
             if (single == null)
             {
-                ownerServer.m_server.SendToAll(outgoingMessage, except, ExMessageDelivery.Method, ExMessageDelivery.Channel);
+                ownerServer.m_server.SendToAll(outgoingMessage, except, delivery.Method, delivery.Channel);
             }
             else
             {
-                ownerServer.m_server.SendMessage(outgoingMessage, single, ExMessageDelivery.Method, ExMessageDelivery.Channel);
+                ownerServer.m_server.SendMessage(outgoingMessage, single, delivery.Method, delivery.Channel);
             }
         }
     }
 
-    internal static ExMessageData Read(NetIncomingMessage incomingMessage, NetMessage.MessageData messageData)
+    internal static NetOutgoingMessage Write(ExMessageType messageType, object information, NetOutgoingMessage outgoingMessage, out NET_DELIVERY delivery)
     {
-        var data = new ExMessageData
-        {
-            Type = (ExMessageDataType)incomingMessage.ReadByte()
-        };
+        NetMessage.WriteDataType(ExNetMessage.EX_MESSAGE_MESSAGE_TYPE, outgoingMessage);
+        outgoingMessage.Write((byte)messageType);
 
-        switch (data.Type)
+        switch (messageType)
         {
-            case ExMessageDataType.ProfileChangeRequest:
-                Helper.Logger.LogDebug($"Reading ProfileChange");
-
-                data.Data =
-                [
-                    incomingMessage.ReadInt32(),
-                    NetMessage.PlayerProfileMessage.Read(incomingMessage, Profile.ValidateProfileType.CanEquip),
-                ];
+            default:
+                ConsoleOutput.ShowMessage(ConsoleOutputType.Error, $"Trying to write ExMessageType '{messageType}' not implemented!");
+                break;
+            case ExMessageType.ProfileChangeRequest:
+                ExNetMessage.ProfileChangeRequest.Write((ExNetMessage.ProfileChangeRequest.Data)information, ref outgoingMessage);
+                break;
+            case ExMessageType.MouseStateChangeSignal:
+                ExNetMessage.MouseServerStateUpdate.Write((ExNetMessage.MouseServerStateUpdate.Data)information, ref outgoingMessage);
+                break;
+            case ExMessageType.MouseClientUpdate:
+                ExNetMessage.MouseClientUpdate.Write((ExNetMessage.MouseClientUpdate.Data)information, ref outgoingMessage);
                 break;
         }
 
-        return data;
-    }
-
-    internal static NetOutgoingMessage Write(NetOutgoingMessage outgoingMessage, ExMessageData data)
-    {
-        NetMessage.WriteDataType(ExMessageType, outgoingMessage);
-
-        outgoingMessage.Write((byte)data.Type);
-        switch (data.Type)
-        {
-            case ExMessageDataType.ProfileChangeRequest:
-                Helper.Logger.LogDebug($"Writting ProfileChange");
-
-                outgoingMessage.Write((int)data.Data[0]);
-                NetMessage.PlayerProfileMessage.Write((Profile)data.Data[1], outgoingMessage);
-                break;
-        }
+        delivery.Channel = ExNetMessage.EX_MESSAGE_NET_DELIVERY.Channel;
+        delivery.Method = ExNetMessage.EX_MESSAGE_NET_DELIVERY.Method;
 
         return outgoingMessage;
     }

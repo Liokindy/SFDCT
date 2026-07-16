@@ -86,7 +86,9 @@ internal static class UIHandler
 
         // the DS doesnt load profiles, so its possible to accidentally
         // erase existing profiles when it "saves" them
-        if (!GameSFD.Handle.CurrentStateIsServerClient)
+        // 
+        // (as of now the DS is not implemented, might need to use 'GameSFD.Handle.CurrentStateIsServerClient' later?)
+        if (GameSFD.Handle.CurrentState == State.Game || GameSFD.Handle.CurrentState == State.GameOffline)
         {
             var playerSlots = new MainMenuPlayerSlot[8];
 
@@ -195,16 +197,13 @@ internal static class UIHandler
         }
         else if (GameSFD.Handle.CurrentState == State.Game && GameSFD.Handle.Client != null)
         {
-            ExMessageData data = new()
+            var profileChangeData = new ExNetMessage.ProfileChangeRequest.Data()
             {
-                Type = ExMessageDataType.ProfileChangeRequest,
-                Data = [
-                    __instance.PlayerIndex,
-                    selectedProfile,
-                ]
+                PlayerIndex = (byte)__instance.PlayerIndex,
+                Profile = selectedProfile,
             };
 
-            MessageHandler.Send(GameSFD.Handle.Client, data);
+            MessageHandler.Send(GameSFD.Handle.Client, ExMessageType.ProfileChangeRequest, profileChangeData);
         }
 
         return false;
@@ -273,26 +272,26 @@ internal static class UIHandler
     [HarmonyPatch(typeof(JoinGamePanel), MethodType.Constructor, [typeof(GameServerInfo)])]
     private static void JoinGamePanelInsertExtraOptions(JoinGamePanel __instance)
     {
-        var connectAsSpectatorButton = new MenuItemButton(LanguageHelper.GetText("sfdct.button.connectspectator").ToUpperInvariant(), _ =>
-        {
-            ClientHandler.NextConnectionAsSpectator = true;
-            __instance.StartConnect();
+        //var connectAsSpectatorButton = new MenuItemButton(LanguageHelper.GetText("sfdct.button.connectspectator").ToUpperInvariant(), _ =>
+        //{
+        //    ClientHandler.NextConnectionAsSpectator = true;
+        //    __instance.StartConnect();
 
-            // dont keep ClientHandler.NextConnectionAsSpectator set to true if the panel gets closed,
-            // or wasnt opened because of certain checks in JoinGamePanel.StartConnect
+        //    // dont keep ClientHandler.NextConnectionAsSpectator set to true if the panel gets closed,
+        //    // or wasnt opened because of certain checks in JoinGamePanel.StartConnect
 
-            if (__instance.SubPanel == null || __instance.SubPanel is not ConnectingPanel)
-            {
-                ClientHandler.NextConnectionAsSpectator = false;
-                return;
-            }
+        //    if (__instance.SubPanel == null || __instance.SubPanel is not ConnectingPanel)
+        //    {
+        //        ClientHandler.NextConnectionAsSpectator = false;
+        //        return;
+        //    }
 
-            var subPanelCancelButton = (MenuItemButton)((Menu)__instance.SubPanel.members[0]).Items.Last();
-            subPanelCancelButton.ChooseEvent = (ControlEvents.ChooseEvent)Delegate.Combine(subPanelCancelButton.ChooseEvent, new ControlEvents.ChooseEvent((object _) =>
-            {
-                ClientHandler.NextConnectionAsSpectator = false;
-            }));
-        }, "micon_ok");
+        //    var subPanelCancelButton = (MenuItemButton)((Menu)__instance.SubPanel.members[0]).Items.Last();
+        //    subPanelCancelButton.ChooseEvent = (ControlEvents.ChooseEvent)Delegate.Combine(subPanelCancelButton.ChooseEvent, new ControlEvents.ChooseEvent((object _) =>
+        //    {
+        //        ClientHandler.NextConnectionAsSpectator = false;
+        //    }));
+        //}, "micon_ok");
 
         var requestServerMovementToggle = new MenuItemDropdown(LanguageHelper.GetText("sfdct.button.requestservermovement").ToUpperInvariant(), [LanguageHelper.GetText("general.on"), LanguageHelper.GetText("general.off")]);
         requestServerMovementToggle.SetStartValue(Constants.CLIENT_REQUEST_SERVER_MOVEMENT ? 0 : 1);
@@ -310,9 +309,9 @@ internal static class UIHandler
         }));
 
         __instance.Height += Menu.ITEM_HEIGHT * 2;
-        __instance.m_menu.Height += 2;
+        __instance.m_menu.Height += 1;
         __instance.m_menu.Add(requestServerMovementToggle, __instance.m_menu.ItemCount - 2);
-        __instance.m_menu.Add(connectAsSpectatorButton, __instance.m_menu.ItemCount - 2);
+        // __instance.m_menu.Add(connectAsSpectatorButton, __instance.m_menu.ItemCount - 2);
     }
 
     [HarmonyPostfix]

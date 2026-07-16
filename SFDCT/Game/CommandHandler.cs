@@ -368,34 +368,34 @@ internal static class CommandHandler
                 }
             }
 
-            //if (IsAndCanUseModeratorCommand(args, "MOUSE", "DEBUGMOUSE"))
-            //{
-            //    if (args.Parameters.Count < 1)
-            //    {
-            //        ServerHandler.DebugMouseState = !ServerHandler.DebugMouseState;
-            //    }
-            //    else
-            //    {
-            //        if (args.Parameters[0] == "0" || args.Parameters[0].ToUpperInvariant() == "FALSE")
-            //        {
-            //            ServerHandler.DebugMouseState = false;
-            //        }
-            //        else if (args.Parameters[0] == "1" || args.Parameters[0].ToUpperInvariant() == "TRUE")
-            //        {
-            //            ServerHandler.DebugMouseState = true;
-            //        }
-            //    }
+            if (IsAndCanUseModeratorCommand(args, "M", "MOUSE"))
+            {
+                if (args.Parameters.Count < 1)
+                {
+                    ServerHandler.OnlineMouseState = !ServerHandler.OnlineMouseState;
+                }
+                else
+                {
+                    if (args.Parameters[0] == "0" || args.Parameters[0].ToUpperInvariant() == "FALSE")
+                    {
+                        ServerHandler.OnlineMouseState = false;
+                    }
+                    else if (args.Parameters[0] == "1" || args.Parameters[0].ToUpperInvariant() == "TRUE")
+                    {
+                        ServerHandler.OnlineMouseState = true;
+                    }
+                }
 
-            //    if (gameInfo.GameOwner == GameOwnerEnum.Server)
-            //    {
-            //        ServerHandler.SyncGameDebugMouseState(server);
-            //    }
+                if (gameInfo.GameOwner == GameOwnerEnum.Server)
+                {
+                    ServerHandler.SyncMouseState(server);
+                }
 
-            //    string message = LanguageHelper.GetText("sfdct.command.debugmouse.message", LanguageHelper.GetBooleanText(ServerHandler.DebugMouseState));
-            //    args.Feedback.Add(new(args.SenderGameUser, message));
+                string message = LanguageHelper.GetText("sfdct.command.debugmouse.message", LanguageHelper.GetBooleanText(ServerHandler.OnlineMouseState));
+                args.Feedback.Add(new(args.SenderGameUser, message));
 
-            //    return true;
-            //}
+                return true;
+            }
 
             if (IsAndCanUseModeratorCommand(args, "EXEC"))
             {

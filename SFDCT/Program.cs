@@ -2,8 +2,6 @@
 using SFDCT.Bootstrap;
 using SFDCT.Configuration;
 using SFDCT.Helper;
-using Steamworks.ServerList;
-using System.Buffers.Text;
 using System.Diagnostics;
 using System.Text;
 
@@ -38,7 +36,6 @@ internal static class Program
                 Logger.LogInfo("--launch-patch");
                 Logger.LogInfo("--set-game-directory");
                 Logger.LogInfo("--start-map-editor");
-                Logger.LogInfo("--start-dedicated-server");
                 return;
             }
             else if (arg.Equals("--verbose", StringComparison.OrdinalIgnoreCase))
@@ -57,10 +54,6 @@ internal static class Program
             else if (arg.Equals("--skip-update-check", StringComparison.OrdinalIgnoreCase))
             {
                 skipUpdateCheck = true;
-            }
-            else if (arg.Equals("--start-dedicated-server", StringComparison.OrdinalIgnoreCase))
-            {
-                programChoice = 3;
             }
             else if (arg.Equals("--launch-patch", StringComparison.OrdinalIgnoreCase))
             {
@@ -122,7 +115,7 @@ internal static class Program
 
         if (programChoice == null)
         {
-            Logger.LogWarn($"0. {Globals.Identity}; 1. SFD; E. Map Editor; S. Dedicated Server");
+            Logger.LogWarn($"0. {Globals.Identity}; 1. SFD; E. Map Editor");
             Logger.LogWarn("Start option: ", false);
 
             var k = new ConsoleKeyInfo();
@@ -153,20 +146,6 @@ internal static class Program
                     break;
                 case ConsoleKey.E:
                     programChoice = 2;
-                    break;
-                case ConsoleKey.S:
-                    programChoice = 3;
-
-                    // "-server" is not in args
-                    string[] newArgs = new string[args.Length + 1];
-
-                    for (int i = 0; i < args.Length + 1; i++)
-                    {
-                        if (i == args.Length) newArgs[i] = "-server";
-                        else newArgs[i] = args[i];
-                    }
-
-                    args = newArgs;
                     break;
             }
         }

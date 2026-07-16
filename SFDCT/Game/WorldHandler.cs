@@ -1,7 +1,8 @@
 ﻿using HarmonyLib;
 using SFD;
-using SFD.Effects;
+using SFD.States;
 using SFDCT.Configuration;
+using SFDCT.Sync;
 using System.Reflection.Emit;
 
 namespace SFDCT.Game;
@@ -34,14 +35,21 @@ internal static class WorldHandler
     //    return false;
     //}
 
-    [HarmonyPrefix]
-    [HarmonyPatch(typeof(EffectHandler), nameof(EffectHandler.CreateEffect))]
-    private static bool AvoidConsoleOutputClutter(string effectId)
-    {
-        if (effectId.Equals("HIT")) return false;
+    //[HarmonyTranspiler]
+    //[HarmonyPatch(typeof(GameWorld), nameof(GameWorld.UpdateGameOverData), [typeof(bool)])]
+    //private static IEnumerable<CodeInstruction> WorldSpectatorGameOverFix(IEnumerable<CodeInstruction> instructions)
+    //{
+    //    var code = new List<CodeInstruction>(instructions);
 
-        return true;
-    }
+    //    // The original IL code uses LINQ keywords and checks
+    //    // if the users are 'SpectatingWhileWaitingToPlay',
+    //    // add 'JoinedAsSpectator'
+
+    //    var enumeratorAnyInstruction = code[554];
+    //    enumeratorAnyInstruction.operand = AccessTools.Method(typeof(UserHandler), nameof(UserHandler.IsNotJoinedAsSpectatorAndIsSpectatingWhileWaitingToPlay));
+
+    //    return code;
+    //}
 
     [HarmonyTranspiler]
     [HarmonyPatch(typeof(GameWorld), nameof(GameWorld.Update))]
@@ -93,19 +101,24 @@ internal static class WorldHandler
         return instructions;
     }
 
-    //[HarmonyTranspiler]
-    //[HarmonyPatch(typeof(GameWorld), nameof(GameWorld.UpdateGameOverData), [typeof(bool)])]
-    //private static IEnumerable<CodeInstruction> WorldSpectatorGameOverFix(IEnumerable<CodeInstruction> instructions)
-    //{
-    //    var code = new List<CodeInstruction>(instructions);
-
-    //    // The original IL code uses LINQ keywords and checks
-    //    // if the users are 'SpectatingWhileWaitingToPlay',
-    //    // add 'JoinedAsSpectator'
-
-    //    var enumeratorAnyInstruction = code[554];
-    //    enumeratorAnyInstruction.operand = AccessTools.Method(typeof(UserHandler), nameof(UserHandler.IsNotJoinedAsSpectatorAndIsSpectatingWhileWaitingToPlay));
-
-    //    return code;
-    //}
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(GameWorld), nameof(GameWorld.Update))]
+    private static void UpdateWorld(GameWorld __instance, float chunkMs, float totalMs, bool isLast, bool isFirst)
+    {
+        if (__instance.GameOwner == GameOwnerEnum.Local)
+        {
+            if (__instance.m_game.CurrentState is State.GameOffline && ServerHandler.OnlineMouseState && isLast)
+            {
+                __instance.UpdateDebugMouse();
+            }
+        }
+        else if (__instance.GameOwner == GameOwnerEnum.Server)
+        {
+            ServerHandler.UpdateWorld(__instance.m_game.Server, __instance, chunkMs, totalMs, isLast, isFirst);
+        }
+        else if (__instance.GameOwner == GameOwnerEnum.Client)
+        {
+            ClientHandler.UpdateWorld(__instance.m_game.Client, __instance, chunkMs, totalMs, isLast, isFirst);
+        }
+    }
 }
