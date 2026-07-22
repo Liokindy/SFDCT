@@ -33,9 +33,9 @@ internal class ExMenuItemDropdownColor : MenuItemButton
 
         var colorRectangle = new Rectangle((int)Position.X + Width - 16 - 8, (int)Position.Y + Menu.ITEM_HEIGHT / 2 - 8, 16, 16);
 
-        batch.Draw(Constants.WhitePixel, colorRectangle, Color.Gray);
+        batch.Draw(Icons.WhitePixel, colorRectangle, Color.Gray);
         colorRectangle.Inflate(-2, -2);
-        batch.Draw(Constants.WhitePixel, colorRectangle, m_color);
+        batch.Draw(Icons.WhitePixel, colorRectangle, m_color);
     }
 
     private void TriggerValueChangedEvent()

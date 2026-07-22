@@ -13,34 +13,41 @@ namespace SFDCT.Bootstrap;
 internal static class PathHandler
 {
     [HarmonyTranspiler]
-    [HarmonyPatch(typeof(Constants.Paths), nameof(Constants.Paths.SetupPaths))]
-    private static IEnumerable<CodeInstruction> FixConstantPaths(IEnumerable<CodeInstruction> instructions)
+    [HarmonyPatch(typeof(SFDPaths), nameof(SFDPaths.SetupPaths))]
+    private static IEnumerable<CodeInstruction> FixExecutablePath(IEnumerable<CodeInstruction> instructions)
     {
         var code = new List<CodeInstruction>(instructions);
 
-
-        var pathChangeInstructions = new CodeInstruction[]
+        for (int i = 0; i < code.Count; i++)
         {
-            new (OpCodes.Ldstr, Path.Combine(Globals.Paths.SFD, "Superfighters Deluxe.exe")),
-            new (OpCodes.Stsfld, AccessTools.Field(typeof(Constants), nameof(Constants.ExecutableFile)))
-        };
+            var instruction = code[i];
 
-        code.RemoveRange(0, 7);
-        code.InsertRange(0, pathChangeInstructions);
+            if (instruction.opcode.Equals(OpCodes.Stsfld) && instruction.operand.Equals(AccessTools.Field(typeof(SFDPaths), nameof(SFDPaths.ExecutablePath))))
+            {
+                // fix 'SFDPaths.ExecutablePath' not pointing to 'Superfighters Deluxe'
+
+                code.RemoveRange(0, i);
+                code.Insert(0, new(OpCodes.Ldstr, Globals.Paths.SFD));
+                i = 2;
+                break;
+            }
+        }
 
         return code;
     }
 
     [HarmonyPostfix]
-    [HarmonyPatch(typeof(Constants), nameof(Constants.GetFullContentPath))]
+    [HarmonyPatch(typeof(SFDPaths), nameof(SFDPaths.GetFullContentPath))]
     private static void FixGetFullContentPath(ref string __result, string path)
     {
+        // this is only used in 'ContentLoader.Load', changing it to an absolute path
+        // fixes content loading without patching a lot more code
         __result = Path.Combine(Globals.Paths.SFD, "Content", path);
     }
 
     [HarmonyTranspiler]
     [HarmonyPatch(typeof(GameSFD), MethodType.Constructor)]
-    private static IEnumerable<CodeInstruction> FixGameSFDContentPath(IEnumerable<CodeInstruction> instructions)
+    private static IEnumerable<CodeInstruction> FixContentPath(IEnumerable<CodeInstruction> instructions)
     {
         var code = new List<CodeInstruction>(instructions);
 
@@ -53,6 +60,7 @@ internal static class PathHandler
                 // assets like effects and fonts that are loaded using regular 'Content.Load'
 
                 instruction.operand = Path.Combine(Globals.Paths.SFD, "Content");
+                break;
             }
         }
 

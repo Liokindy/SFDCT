@@ -189,11 +189,11 @@ internal static class AnimationsLoader
         // an extra loop through all animations at the end
         var totalAnimations = new AnimationsData([]);
 
-        var contents = SubContent.GetContents().Where(content => Directory.Exists(Path.Combine(content.Directory, Constants.Paths.DATA_ANIMATIONS))).Reverse();
+        var contents = SubContent.GetContents().Where(content => Directory.Exists(Path.Combine(content.Directory, SFDPaths.DATA_ANIMATIONS))).Reverse();
 
         foreach (var content in contents)
         {
-            var contentAnimationsFolderPath = Path.Combine(content.Directory, Constants.Paths.DATA_ANIMATIONS);
+            var contentAnimationsFolderPath = Path.Combine(content.Directory, SFDPaths.DATA_ANIMATIONS);
 
             foreach (var path in Directory.EnumerateFiles(contentAnimationsFolderPath, "*.txt", SearchOption.AllDirectories))
             {
@@ -211,7 +211,7 @@ internal static class AnimationsLoader
             {
                 ConsoleOutput.ShowMessage(ConsoleOutputType.Loading, $"Reading animations file: {path}");
 
-                var data = Content.Load<AnimationsData>(path);
+                var data = ContentLoader.Load<AnimationsData>(path);
 
                 foreach (var animation in data.Animations)
                 {

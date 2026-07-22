@@ -200,7 +200,7 @@ internal static class CommandHandler
                         message1 = "- {0}";
 
                         args.Feedback.Add(new(args.SenderGameUser, header1, colLightGreen, args.SenderGameUser));
-                        args.Feedback.Add(new(args.SenderGameUser, string.Format(message1, string.Join(" ", Constants.MODDERATOR_COMMANDS)), colLightGreen * 0.5f, args.SenderGameUser));
+                        args.Feedback.Add(new(args.SenderGameUser, string.Format(message1, string.Join(" ", CoreConstants.MODDERATOR_COMMANDS)), colLightGreen * 0.5f, args.SenderGameUser));
                         break;
                     case "C":
                     case "CLEAR":
@@ -209,8 +209,8 @@ internal static class CommandHandler
                         int clearedCount = 0;
                         shouldSave = true;
 
-                        clearedCount += Constants.MODDERATOR_COMMANDS.Count;
-                        Constants.MODDERATOR_COMMANDS.Clear();
+                        clearedCount += CoreConstants.MODDERATOR_COMMANDS.Count;
+                        CoreConstants.MODDERATOR_COMMANDS.Clear();
 
                         args.Feedback.Add(new(args.SenderGameUser, string.Format(header1, clearedCount), colLightGreen, args.SenderGameUser));
                         break;
@@ -224,11 +224,11 @@ internal static class CommandHandler
                             int removedCount = 0;
                             shouldSave = true;
 
-                            foreach (string modderatorCommand in Constants.MODDERATOR_COMMANDS.ToList())
+                            foreach (string modderatorCommand in CoreConstants.MODDERATOR_COMMANDS.ToList())
                             {
                                 if (commands.Contains(modderatorCommand, StringComparer.OrdinalIgnoreCase))
                                 {
-                                    if (Constants.MODDERATOR_COMMANDS.Remove(modderatorCommand))
+                                    if (CoreConstants.MODDERATOR_COMMANDS.Remove(modderatorCommand))
                                     {
                                         removedCount++;
                                     }
@@ -254,9 +254,9 @@ internal static class CommandHandler
 
                             foreach (string command in commands)
                             {
-                                if (!Constants.MODDERATOR_COMMANDS.Contains(command, StringComparer.OrdinalIgnoreCase))
+                                if (!CoreConstants.MODDERATOR_COMMANDS.Contains(command, StringComparer.OrdinalIgnoreCase))
                                 {
-                                    Constants.MODDERATOR_COMMANDS.Add(command.ToUpperInvariant());
+                                    CoreConstants.MODDERATOR_COMMANDS.Add(command.ToUpperInvariant());
                                     addedCount++;
                                 }
                             }
@@ -281,7 +281,7 @@ internal static class CommandHandler
 
                             foreach (string command in commands)
                             {
-                                if (Constants.MODDERATOR_COMMANDS.Count > 0 && !Constants.MODDERATOR_COMMANDS.Contains(command))
+                                if (CoreConstants.MODDERATOR_COMMANDS.Count > 0 && !CoreConstants.MODDERATOR_COMMANDS.Contains(command))
                                 {
                                     canNotUseList.Add(command);
                                 }
@@ -473,7 +473,7 @@ internal static class CommandHandler
                     var serverMovement = -1;
                     int.TryParse(args.Parameters[1], out serverMovement);
 
-                    gameUserTag.ForcedServerMovementToggleTime = serverMovement == 1 ? ServerHandler.SERVER_MOVEMENT_TOGGLE_TIME_MS_FORCE_TRUE : serverMovement == 0 ? ServerHandler.SERVER_MOVEMENT_TOGGLE_TIME_MS_FORCE_FALSE : Constants.HOST_GAME_FORCED_SERVER_MOVEMENT_TOGGLE_TIME_MS;
+                    gameUserTag.ForcedServerMovementToggleTime = serverMovement == 1 ? ServerHandler.SERVER_MOVEMENT_TOGGLE_TIME_MS_FORCE_TRUE : serverMovement == 0 ? ServerHandler.SERVER_MOVEMENT_TOGGLE_TIME_MS_FORCE_FALSE : CoreConstants.HOST_GAME_FORCED_SERVER_MOVEMENT_TOGGLE_TIME_MS;
 
                     string messageKey = "sfdct.command.servermovement.message";
                     string message = LanguageHelper.GetText(messageKey, gameUser.GetProfileName(), serverMovement == 1 ? LanguageHelper.GetBooleanText(true) : serverMovement == 0 ? LanguageHelper.GetBooleanText(false) : LanguageHelper.GetText("properties.script.spawnFire.type.default"));

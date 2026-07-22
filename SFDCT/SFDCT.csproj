@@ -18,48 +18,23 @@
   </ItemGroup>
 
   <ItemGroup>
+	<PackageReference Include="DiscordRichPresence" Version="1.6.1.70" />
 	<PackageReference Include="dnlib" Version="4.5.0" />
     <PackageReference Include="Lib.Harmony" Version="2.4.2" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.3.0" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.3.0" />
+    <PackageReference Include="NAudio" Version="2.3.0" />
   </ItemGroup>
 
   <ItemGroup>
     <Reference Include="Box2D.XNA">
       <HintPath>..\Superfighters Deluxe\Box2D.XNA.dll</HintPath>
     </Reference>
-    <Reference Include="Core">
-      <HintPath>..\Superfighters Deluxe\Core.dll</HintPath>
-    </Reference>
-    <Reference Include="DiscordRPC">
-      <HintPath>..\Superfighters Deluxe\DiscordRPC.dll</HintPath>
-    </Reference>
     <Reference Include="Facepunch.Steamworks.Win64">
       <HintPath>..\Superfighters Deluxe\Facepunch.Steamworks.Win64.dll</HintPath>
     </Reference>
     <Reference Include="FNA">
       <HintPath>..\Superfighters Deluxe\FNA.dll</HintPath>
-    </Reference>
-    <Reference Include="NAudio">
-      <HintPath>..\Superfighters Deluxe\NAudio.dll</HintPath>
-    </Reference>
-    <Reference Include="NAudio.Asio">
-      <HintPath>..\Superfighters Deluxe\NAudio.Asio.dll</HintPath>
-    </Reference>
-    <Reference Include="NAudio.Core">
-      <HintPath>..\Superfighters Deluxe\NAudio.Core.dll</HintPath>
-    </Reference>
-    <Reference Include="NAudio.Midi">
-      <HintPath>..\Superfighters Deluxe\NAudio.Midi.dll</HintPath>
-    </Reference>
-    <Reference Include="NAudio.Wasapi">
-      <HintPath>..\Superfighters Deluxe\NAudio.Wasapi.dll</HintPath>
-    </Reference>
-    <Reference Include="NAudio.WinForms">
-      <HintPath>..\Superfighters Deluxe\NAudio.WinForms.dll</HintPath>
-    </Reference>
-    <Reference Include="NAudio.WinMM">
-      <HintPath>..\Superfighters Deluxe\NAudio.WinMM.dll</HintPath>
     </Reference>
     <Reference Include="SFD.Core">
       <HintPath>..\Superfighters Deluxe\SFD.Core.dll</HintPath>
@@ -84,6 +59,9 @@
     </Reference>
     <Reference Include="SteamLayer">
       <HintPath>..\Superfighters Deluxe\SteamLayer.dll</HintPath>
+    </Reference>
+    <Reference Include="Superfighters Deluxe">
+      <HintPath>..\Superfighters Deluxe\Superfighters Deluxe.dll</HintPath>
     </Reference>
   </ItemGroup>
 </Project>

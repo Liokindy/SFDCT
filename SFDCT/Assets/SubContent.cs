@@ -26,6 +26,18 @@ internal static class SubContent
     {
         if (!IsEnabled()) return;
 
+        try
+        {
+            Directory.CreateDirectory(Globals.Paths.SubContent);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError("Exception trying to create sub-content folder");
+            Logger.LogDebug(ex);
+            ExConfig.Set<bool>(ExSettingKey.SubContent, false);
+            return;
+        }
+
         var enabledFolders = GetEnabled().ToList();
         var disabledFolders = GetDisabled().ToList();
 
@@ -75,7 +87,7 @@ internal static class SubContent
     internal static IEnumerable<string> GetAll()
     {
         return Directory.EnumerateDirectories(Globals.Paths.SubContent, "*", SearchOption.TopDirectoryOnly)
-                .Where(d => Directory.Exists(Path.Combine(d, Constants.Paths.DATA)));
+                .Where(d => Directory.Exists(Path.Combine(d, SFDPaths.DATA)));
     }
 
     internal static IEnumerable<string> GetEnabled()
@@ -100,8 +112,8 @@ internal static class SubContent
     {
         var files = new Dictionary<ContentOriginType, string[]>();
 
-        string officialPath = Path.Combine(Constants.Paths.ContentPath, Path.Combine(relativeToContentPath));
-        string documentsPath = Path.Combine(Constants.Paths.UserDocumentsContentCustomPath, Path.Combine(relativeToContentPath));
+        string officialPath = Path.Combine(SFDPaths.ContentPath, Path.Combine(relativeToContentPath));
+        string documentsPath = Path.Combine(SFDPaths.UserDocumentsContentCustomPath, Path.Combine(relativeToContentPath));
 
         if (Directory.Exists(officialPath))
         {
@@ -139,13 +151,13 @@ internal static class SubContent
 
         var officialContent = new ContentData()
         {
-            Directory = Path.Combine(Constants.Paths.ContentPath),
+            Directory = Path.Combine(SFDPaths.ContentPath),
             OriginType = ContentOriginType.Official,
         };
 
         var documentsContent = new ContentData()
         {
-            Directory = Path.Combine(Constants.Paths.UserDocumentsContentCustomPath),
+            Directory = Path.Combine(SFDPaths.UserDocumentsContentCustomPath),
             OriginType = ContentOriginType.Documents
         };
 
@@ -408,7 +420,7 @@ internal static class SubContent
     }
 
     [HarmonyPrefix]
-    [HarmonyPatch(typeof(ColorPaletteDatabase), nameof(ColorPaletteDatabase.Load), [typeof(GameSFD)])]
+    [HarmonyPatch(typeof(ColorPaletteDatabase), nameof(ColorPaletteDatabase.Load))]
     private static bool OverrideColorPaletteDatabaseLoad()
     {
         if (!IsEnabled()) return true;
@@ -418,14 +430,14 @@ internal static class SubContent
 
         var totalColorPalettes = new Dictionary<string, ColorPalette>();
         var contents = GetContents()
-                        .Where(content => Directory.Exists(Path.Combine(content.Directory, Constants.Paths.DATA_COLORS_PALETTES)))
+                        .Where(content => Directory.Exists(Path.Combine(content.Directory, SFDPaths.DATA_COLORS_PALETTES)))
                         .Reverse();
 
         foreach (var content in contents)
         {
             // need to specify TopDirectoryOnly because otherwise vanilla official content breaks
 
-            foreach (var path in Directory.EnumerateFiles(Path.Combine(content.Directory, Constants.Paths.DATA_COLORS_PALETTES), "*.sfdx", SearchOption.TopDirectoryOnly))
+            foreach (var path in Directory.EnumerateFiles(Path.Combine(content.Directory, SFDPaths.DATA_COLORS_PALETTES), "*.sfdx", SearchOption.TopDirectoryOnly))
             {
                 ConsoleOutput.ShowMessage(ConsoleOutputType.Loading, $"Loading color palettes from file '{path}'");
 
@@ -466,7 +478,7 @@ internal static class SubContent
     }
 
     [HarmonyPrefix]
-    [HarmonyPatch(typeof(ColorDatabase), nameof(ColorDatabase.Load), [typeof(GameSFD)])]
+    [HarmonyPatch(typeof(ColorDatabase), nameof(ColorDatabase.Load))]
     private static bool OverrideColorDatabaseLoad()
     {
         if (!IsEnabled()) return true;
@@ -476,14 +488,14 @@ internal static class SubContent
 
         var totalColors = new Dictionary<string, Color[]>();
         var contents = GetContents()
-                        .Where(content => Directory.Exists(Path.Combine(content.Directory, Constants.Paths.DATA_COLORS_COLORS)))
+                        .Where(content => Directory.Exists(Path.Combine(content.Directory, SFDPaths.DATA_COLORS_COLORS)))
                         .Reverse();
 
         foreach (var content in contents)
         {
             // need to specify TopDirectoryOnly because otherwise vanilla official content breaks
 
-            foreach (var path in Directory.EnumerateFiles(Path.Combine(content.Directory, Constants.Paths.DATA_COLORS_COLORS), "*.sfdx", SearchOption.TopDirectoryOnly))
+            foreach (var path in Directory.EnumerateFiles(Path.Combine(content.Directory, SFDPaths.DATA_COLORS_COLORS), "*.sfdx", SearchOption.TopDirectoryOnly))
             {
                 ConsoleOutput.ShowMessage(ConsoleOutputType.Loading, $"Loading colors from file '{path}'");
 
@@ -622,7 +634,7 @@ internal static class SubContent
     }
 
     [HarmonyPrefix]
-    [HarmonyPatch(typeof(TileDatabase), nameof(TileDatabase.Load), [typeof(GameSFD)])]
+    [HarmonyPatch(typeof(TileDatabase), nameof(TileDatabase.Load))]
     private static bool OverrideTileDatabaseLoad()
     {
         if (!IsEnabled()) return true;
@@ -633,8 +645,8 @@ internal static class SubContent
         var totalTiles = new Dictionary<string, Tile>();
         var contents = GetContents()
                         .Where(content =>
-                            Directory.Exists(Path.Combine(content.Directory, Constants.Paths.DATA_TILES)) ||
-                            Directory.Exists(Path.Combine(content.Directory, Constants.Paths.DATA_WEAPONS)))
+                            Directory.Exists(Path.Combine(content.Directory, SFDPaths.DATA_TILES)) ||
+                            Directory.Exists(Path.Combine(content.Directory, SFDPaths.DATA_WEAPONS)))
                         .Reverse();
 
         foreach (var content in contents)
@@ -642,8 +654,8 @@ internal static class SubContent
             // tiles are divided into 2 separate folders,
             // the main tile folders and the tiles reserved for weapons
 
-            var contentTilesFolderPath = Path.Combine(content.Directory, Constants.Paths.DATA_TILES);
-            var contentWeaponTilesFolderPath = Path.Combine(content.Directory, Constants.Paths.DATA_WEAPONS);
+            var contentTilesFolderPath = Path.Combine(content.Directory, SFDPaths.DATA_TILES);
+            var contentWeaponTilesFolderPath = Path.Combine(content.Directory, SFDPaths.DATA_WEAPONS);
 
             // need to specify TopDirectoryOnly because otherwise vanilla official content breaks
             if (Directory.Exists(contentTilesFolderPath))

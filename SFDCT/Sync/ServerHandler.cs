@@ -2,7 +2,6 @@
 using Networking.LidgrenAdapter;
 using SDR.Networking;
 using SFD;
-using SFD.States;
 using SFDCT.Game;
 
 namespace SFDCT.Sync;

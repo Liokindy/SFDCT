@@ -38,7 +38,7 @@ internal static class SoundPanning
         {
             if (invalidLocalPlayer || ExConfig.Get<bool>(ExSettingKey.SoundPanningForceScreenSpace))
             {
-                panning = (Camera.ConvertWorldToScreenX(position.X) - GameSFD.GAME_WIDTHf * 0.5f) / GameSFD.GAME_WIDTHf * 0.5f;
+                panning = (Camera.ConvertWorldToScreenX(position.X) - Resolution.GAME_WIDTHf * 0.5f) / Resolution.GAME_WIDTHf * 0.5f;
             }
             else
             {

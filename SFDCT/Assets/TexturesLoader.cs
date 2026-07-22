@@ -13,7 +13,7 @@ internal static class TexturesLoader
     {
         game.ShowLoadingText(LanguageHelper.GetText("loading.textures"));
 
-        var contents = SubContent.GetContents().Where(content => Directory.Exists(Path.Combine(content.Directory, Constants.Paths.DATA_IMAGES))).Reverse();
+        var contents = SubContent.GetContents().Where(content => Directory.Exists(Path.Combine(content.Directory, SFDPaths.DATA_IMAGES))).Reverse();
 
         var totalTextures = new ConcurrentDictionary<string, string>();
 
@@ -21,7 +21,7 @@ internal static class TexturesLoader
         // so we dont keep duplicates from lower priority content
         foreach (var content in contents)
         {
-            Parallel.ForEach(Directory.EnumerateFiles(Path.Combine(content.Directory, Constants.Paths.DATA_IMAGES), "*.png", SearchOption.AllDirectories), delegate (string textureFilePath)
+            Parallel.ForEach(Directory.EnumerateFiles(Path.Combine(content.Directory, SFDPaths.DATA_IMAGES), "*.png", SearchOption.AllDirectories), delegate (string textureFilePath)
             {
                 var textureKey = Path.GetFileNameWithoutExtension(textureFilePath).ToUpperInvariant();
 

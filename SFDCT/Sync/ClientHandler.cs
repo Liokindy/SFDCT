@@ -2,7 +2,6 @@
 using Microsoft.Xna.Framework;
 using Networking.LidgrenAdapter;
 using SFD;
-using SFD.States;
 
 namespace SFDCT.Sync;
 
@@ -39,7 +38,7 @@ internal static class ClientHandler
             OnlineMouseUpdateTime -= totalMs;
             if (OnlineMouseUpdateTime <= 0)
             {
-                OnlineMouseUpdateTime = 1000f / Constants.NET.MESSAGES_PER_SECOND_SERVER;
+                OnlineMouseUpdateTime = 1000f / CoreConstants.NET.MESSAGES_PER_SECOND_SERVER;
 
                 var anyAction = SFD.Input.Mouse.LeftButton.IsPressed || SFD.Input.Mouse.RightButton.IsPressed || SFD.Input.Keyboard.IsCtrlDown() || SFD.Input.Keyboard.IsKeyDown(Microsoft.Xna.Framework.Input.Keys.Delete);
 

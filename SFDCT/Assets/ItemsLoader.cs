@@ -58,7 +58,7 @@ internal static class ItemsLoader
             }
 
             value[partLocalID] = texture;
-            Content.LoadedItemTextureParts++;
+            Item.LoadedItemTextureParts++;
         }
 
         foreach (var kvp in texturesByIDs)
@@ -93,11 +93,11 @@ internal static class ItemsLoader
         }
 
         var loadedIDs = new HashSet<string>();
-        var contents = SubContent.GetContents().Where(content => Directory.Exists(Path.Combine(content.Directory, Constants.Paths.DATA_ITEMS))).Reverse();
+        var contents = SubContent.GetContents().Where(content => Directory.Exists(Path.Combine(content.Directory, SFDPaths.DATA_ITEMS))).Reverse();
 
         foreach (var content in contents)
         {
-            var contentItemsFolderPath = Path.Combine(content.Directory, Constants.Paths.DATA_ITEMS);
+            var contentItemsFolderPath = Path.Combine(content.Directory, SFDPaths.DATA_ITEMS);
             var current = 0;
             var total = 0;
             var semaphore = new SemaphoreSlim(1);
@@ -114,7 +114,7 @@ internal static class ItemsLoader
 
             Parallel.ForEach(folderItems, delegate (string path)
             {
-                if (GameSFD.Closing) return;
+                if (CoreConstants.Closing) return;
 
                 var item = LoadFolderItem(game, Path.GetDirectoryName(path), path);
                 item.PostProcess();
@@ -162,9 +162,9 @@ internal static class ItemsLoader
 
             Parallel.ForEach(items, delegate (string path)
             {
-                if (GameSFD.Closing) return;
+                if (CoreConstants.Closing) return;
 
-                var item = Content.Load<Item>(path);
+                var item = ContentLoader.Load<Item>(path);
                 item.PostProcess();
 
                 try

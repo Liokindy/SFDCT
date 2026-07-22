@@ -1,4 +1,5 @@
-﻿using HarmonyLib;
+﻿using dnlib.DotNet;
+using HarmonyLib;
 using SFDCT.Bootstrap;
 using SFDCT.Configuration;
 using SFDCT.Helper;
@@ -15,12 +16,10 @@ internal static class Program
 
     static void Main(string[] args)
     {
-        bool skipUpdateCheck = false;
-        string setGameDirectory = null;
-        int? programChoice = null;
-
-        // TODO:
-        // rework this and add a lot more stuff to control from start/cli
+        bool checkUpdate = true;
+        bool checkSFDVersion = true;
+        uint programChoiceTime = 3000;
+        bool checkProgramChoice = true;
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -32,147 +31,125 @@ internal static class Program
                 Logger.LogInfo("--verbose");
                 Logger.LogInfo("--version");
                 Logger.LogInfo("--skip-update-check");
-                Logger.LogInfo("--launch-sfd");
-                Logger.LogInfo("--launch-patch");
+                Logger.LogInfo("--skip-choice");
                 Logger.LogInfo("--set-game-directory");
-                Logger.LogInfo("--start-map-editor");
+                Logger.LogInfo("--set-choice-timeout");
+                Logger.LogInfo("--ignore-sfd-version");
                 return;
             }
             else if (arg.Equals("--verbose", StringComparison.OrdinalIgnoreCase))
             {
-                Program.Debug = true;
+                Debug = true;
             }
             else if (arg.Equals("--version", StringComparison.OrdinalIgnoreCase))
             {
-                LogVersion();
+                WriteVersion();
                 return;
             }
-            else if (arg.Equals("--launch-sfd", StringComparison.OrdinalIgnoreCase))
+            else if (arg.Equals("--set-choice-timeout", StringComparison.OrdinalIgnoreCase))
             {
-                programChoice = 0;
+                i++;
+                programChoiceTime = uint.Parse(args[i]);
+            }
+            else if (arg.Equals("--ignore-sfd-version", StringComparison.OrdinalIgnoreCase))
+            {
+                checkSFDVersion = false;
             }
             else if (arg.Equals("--skip-update-check", StringComparison.OrdinalIgnoreCase))
             {
-                skipUpdateCheck = true;
+                checkUpdate = false;
             }
-            else if (arg.Equals("--launch-patch", StringComparison.OrdinalIgnoreCase))
+            else if (arg.Equals("--skip-choice", StringComparison.OrdinalIgnoreCase))
             {
-                programChoice = 0;
+                checkProgramChoice = false;
             }
-            else if (arg.Equals("--start-map-editor", StringComparison.OrdinalIgnoreCase))
-            {
-                programChoice = 2;
-            }
-            else if (arg.Equals("--set-game-directory", StringComparison.OrdinalIgnoreCase) && args.Length >= i)
+            else if (arg.Equals("--set-game-directory", StringComparison.OrdinalIgnoreCase) && args.Length > i + 1)
             {
                 i++;
-                setGameDirectory = args[i];
+                GameDirectory = args[i];
             }
         }
 
 #if DEBUG
-        Program.Debug = true;
+        Debug = true;
 #endif
 
-        Greet();
-
         // TODO: there's probably a better fix for this
-
-        if (setGameDirectory == null)
+        // 
+        // both Steam and debugging in VS launch our executable at
+        // "Superfighters Deluxe", but if it gets ran manually then
+        // Directory.GetCurrentDirectory() points at our actual folder,
+        // causing a lot of issues
+        if (GameDirectory.EndsWith("Superfighters Deluxe") && File.Exists(Path.Combine(GameDirectory, "Superfighters Deluxe.exe")) && File.Exists(Path.Combine(GameDirectory, "Superfighters Deluxe Language Tool.exe")))
         {
-            // both Steam and debugging in VS launch our executable at
-            // "Superfighters Deluxe", but if it gets ran manually then
-            // Directory.GetCurrentDirectory() points at our actual folder,
-            // causing a lot of issues
-            if (GameDirectory.EndsWith("Superfighters Deluxe") && File.Exists(Path.Combine(GameDirectory, "Superfighters Deluxe.exe")) && File.Exists(Path.Combine(GameDirectory, "Superfighters Deluxe Language Tool.exe")))
-            {
-                GameDirectory = Path.Combine(GameDirectory, Globals.Identity);
-            }
-        }
-        else
-        {
-            GameDirectory = setGameDirectory;
+            GameDirectory = Path.Combine(GameDirectory, Globals.Identity);
         }
 
-        // IMPORTANT TODO:
-        // There has to be a better way to solve this at a project-level,
-        // instead of copying and using every single assembly SFD uses.
-        CheckDependency();
-
-        LogVersion();
-        Logger.LogDebug($"Harmony.Id: {Harmony.Id}");
-        Logger.LogDebug($"GameDirectory: {GameDirectory}");
-
-        Logger.LogDebug("Cleaning update files...");
-        Update.CleanOldFiles();
-
-        Logger.LogInfo("Checking core directories...");
-        Directory.CreateDirectory(Globals.Paths.SubContent);
-        Directory.CreateDirectory(Globals.Paths.Content);
-        Directory.CreateDirectory(Globals.Paths.Data);
-        Directory.CreateDirectory(Globals.Paths.Commands);
-        Directory.CreateDirectory(Globals.Paths.Language);
-
-        if (programChoice == null)
+        if (checkProgramChoice)
         {
-            Logger.LogWarn($"0. {Globals.Identity}; 1. SFD; E. Map Editor");
-            Logger.LogWarn("Start option: ", false);
+            Logger.LogWarn($"1. {Globals.Identity} (default); 2. SFD (vanilla); E. Map Editor (starts after main-menu);");
+            Logger.LogWarn("Start option:", false);
 
             var k = new ConsoleKeyInfo();
-            for (int cnt = 0; cnt < 6; cnt++)
+            for (int wait = 0; wait < programChoiceTime; wait += 100)
             {
                 if (Console.KeyAvailable)
                 {
                     k = Console.ReadKey();
                     break;
                 }
-                else
-                {
-                    Thread.Sleep(500);
-                }
+
+                Thread.Sleep(100);
             }
 
-            if (k.Key == default) Console.Write("0");
             Console.WriteLine();
 
             switch (k.Key)
             {
-                default:
-                    programChoice = 0;
-                    break;
-                case ConsoleKey.NumPad1:
-                case ConsoleKey.D1:
-                    programChoice = 1;
-                    break;
+                case ConsoleKey.D2:
+                case ConsoleKey.NumPad2:
+                    StartSFD(args);
+                    return;
                 case ConsoleKey.E:
-                    programChoice = 2;
+                    CoreHandler.SkipToEditor = true;
                     break;
             }
         }
 
-        switch (programChoice)
+        Update.CleanOldFiles();
+        if (checkUpdate && Update.CheckUpdate()) return;
+
+        WriteVersion();
+        if (checkSFDVersion && !CheckSFDVersion())
         {
-            case 1:
-                Logger.LogInfo("Starting SFD");
-                Process.Start(Path.Combine(Globals.Paths.SFD, "Superfighters Deluxe.exe"), string.Join(" ", args));
-                return;
-            case 2:
-                CoreHandler.SkipToEditor = true;
-                break;
+            Logger.LogError("Something went wrong trying to check your SFD installation's version, or the current mod version is incompatible with it.");
+            Logger.LogError("(You can ignore this warning by adding '--ignore-sfd-version' to launch options, however this may cause the mod or SFD to crash)");
+            return;
         }
 
-        if (!skipUpdateCheck)
+        Logger.LogDebug($"Harmony.Id: {Harmony.Id}");
+        Logger.LogDebug($"GameDirectory: {GameDirectory}");
+
+        Logger.LogInfo("Checking core directories...");
+        try
         {
-            if (Update.CheckUpdate())
-            {
-                return;
-            }
+            Directory.CreateDirectory(Globals.Paths.Content);
+            Directory.CreateDirectory(Globals.Paths.Data);
+            Directory.CreateDirectory(Globals.Paths.Commands);
+            Directory.CreateDirectory(Globals.Paths.Language);
         }
+        catch (Exception ex)
+        {
+            Logger.LogError("Exception trying to crate core directories, make sure the mod has permissions over them.");
+            Logger.LogDebug(ex);
+            return;
+        }
+
+        CopySFDDependencies();
 
         ExConfig.Load();
 
         var patchStopWatch = new Stopwatch();
-
         Logger.LogInfo("Patching");
         patchStopWatch.Start();
         Harmony.PatchAll();
@@ -180,19 +157,26 @@ internal static class Program
 
         Logger.LogInfo($"Starting ({patchStopWatch.ElapsedMilliseconds}ms)");
 
+        Greet();
         SFD.Program.Main(args);
+
         return;
     }
 
-    static void LogVersion()
+    static void StartSFD(string[] args)
     {
-        Logger.LogInfo($"{Globals.Identity} {Globals.Version.Mod}. Core {Globals.Version.SFD}");
+        Logger.LogInfo("Starting SFD");
+        Process.Start(Path.Combine(Globals.Paths.SFD, "Superfighters Deluxe.exe"), string.Join(" ", args));
+        return;
     }
 
-    static void Greet()
+    private static void WriteVersion()
     {
-        var random = new Random();
+        Logger.LogInfo($"{Globals.Identity} - {Globals.Version}. SFD {SFD.VersionInfo.VERSION}");
+    }
 
+    private static void Greet()
+    {
         // do not decypher!!!
         var greets = new string[]
         {
@@ -221,26 +205,49 @@ internal static class Program
             "ZGlkIHlvdSBrbm93IHRoZSBmaWxtZ3JhaW4gdGV4dHVyZSBuZWVkcyB0byBiZSBhdGxlYXN0IDE5MiBwaXhlbHMgd2lkZSBhbmQgdGFsbD8=",
         };
 
-        var choosenGreet = "dGhhbmsgZm9yIHBsYXlpbmcgbXkgbW9k";
+        var choosenGreet = "dGhhbmtzIGZvciBwbGF5aW5n";
+        var random = new Random();
         if (random.NextDouble() < 0.25) choosenGreet = greets[random.Next(greets.Length)];
 
-        Logger.LogInfo($"\"{Encoding.UTF8.GetString(Convert.FromBase64String(choosenGreet))}\"");
-        Logger.LogInfo("- Liokindy");
+        Logger.LogInfo(Encoding.UTF8.GetString(Convert.FromBase64String(choosenGreet)));
     }
 
-    private static void CheckDependency()
+    private static bool CheckSFDVersion()
     {
+        Logger.LogInfo($"Checking SFD version...");
+
+        try
+        {
+            var path = Path.Combine(Globals.Paths.SFD, "SFD.Core.dll");
+
+            var _SFD = AssemblyDef.Load(path);
+            var _VersionInfo = _SFD.Find("SFD.VersionInfo", true);
+            var _VERSION = _VersionInfo.FindField("VERSION");
+            var version = (string)_VERSION.Constant.Value;
+
+            // compare both versions literally
+            Logger.LogDebug(version);
+            return version == SFD.VersionInfo.VERSION;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogDebug("Exception:");
+            Logger.LogDebug(ex);
+        }
+
+        return false;
+    }
+
+    private static void CopySFDDependencies()
+    {
+        // IMPORTANT TODO:
+        // There has to be a better way to solve this at a project-level,
+        // instead of copying and using every single assembly SFD uses.
+
         string[] dependencyArray = [
-            // steam
             "steam_api64.dll",
             "steam_api64.lib",
             "steam_appid.txt",
-
-            // sfd
-            //"Microsoft.CodeAnalysis.dll",
-            //"Microsoft.CodeAnalysis.CSharp.dll",
-            //"Microsoft.CodeAnalysis.CSharp.Workspaces.dll",
-            //"Microsoft.CodeAnalysis.Workspaces.dll",
             "Box2D.XNA.dll",
             "Facepunch.Steamworks.Win64.dll",
             "SFD.Core.dll",
@@ -251,18 +258,8 @@ internal static class Program
             "SFD.ScriptEngine.dll",
             "SFD.WindowsFormsControlLibrary.dll",
             "SteamLayer.dll",
-            "DiscordRPC.dll",
             "DiscordRPC.xml",
             "SDL3.dll",
-            "NAudio.Asio.dll",
-            "NAudio.Core.dll",
-            "NAudio.dll",
-            "NAudio.Midi.dll",
-            "NAudio.Wasapi.dll",
-            "NAudio.WinForms.dll",
-            "NAudio.WinMM.dll",
-
-            // fna
             "FAudio.dll",
             "FNA.dll",
             "FNA.dll.config",

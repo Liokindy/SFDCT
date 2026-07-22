@@ -37,9 +37,9 @@ internal static class UIHandler
     {
         foreach (var instruction in instructions)
         {
-            if (instruction.opcode == OpCodes.Ldstr && instruction.operand?.Equals(Constants.VERSION) == true)
+            if (instruction.opcode == OpCodes.Ldstr && instruction.operand?.Equals(VersionInfo.VERSION) == true)
             {
-                instruction.operand = $"{Constants.VERSION} - {Globals.Version.Mod}";
+                instruction.operand = $"{VersionInfo.VERSION} - {Globals.Version}";
             }
         }
 
@@ -58,7 +58,7 @@ internal static class UIHandler
     [HarmonyPatch(typeof(MainMenuPanel), MethodType.Constructor)]
     private static void MainMenuExSettingsButton(MainMenuPanel __instance)
     {
-        if (SFD.Program.IsGame)
+        if (CoreConstants.IsGame)
         {
             var menu = __instance.menu;
             var sfdctSettings = new MainMenuItem(Globals.Identity.ToUpperInvariant(), new ControlEvents.ChooseEvent((object obj) => { __instance.OpenSubPanel(new Panels.ExSettingsPanel()); }));
@@ -159,11 +159,11 @@ internal static class UIHandler
 
             if (i < 4)
             {
-                y = -__instance.Area.Y + GameSFD.SCREEN_HEIGHT - GameSFD.GAME_SCREEN_OFFSET_Y * 2 - 100 - (member.Height + 8) * (3 - i);
+                y = -__instance.Area.Y + Resolution.SCREEN_HEIGHT - Resolution.GAME_SCREEN_OFFSET_Y * 2 - 100 - (member.Height + 8) * (3 - i);
             }
             else
             {
-                y = -__instance.Area.Y + GameSFD.GAME_SCREEN_OFFSET_Y * 2 + 182 - (member.Height + 8) * (i - 4);
+                y = -__instance.Area.Y + Resolution.GAME_SCREEN_OFFSET_Y * 2 + 182 - (member.Height + 8) * (i - 4);
             }
 
             playerSlot.LocalPosition = new(x, y);
@@ -184,7 +184,7 @@ internal static class UIHandler
         if (__instance.ParentPanel is MainMenuPanel) return true;
         if (selectedProfile == null) return true;
 
-        Constants.PLAYER_PROFILE[__instance.PlayerIndex] = profileSlot;
+        CoreConstants.PLAYER_PROFILE[__instance.PlayerIndex] = profileSlot;
         __instance.SetProfile(selectedProfile);
 
         if (GameSFD.Handle.CurrentState == State.GameOffline)
@@ -294,16 +294,16 @@ internal static class UIHandler
         //}, "micon_ok");
 
         var requestServerMovementToggle = new MenuItemDropdown(LanguageHelper.GetText("sfdct.button.requestservermovement").ToUpperInvariant(), [LanguageHelper.GetText("general.on"), LanguageHelper.GetText("general.off")]);
-        requestServerMovementToggle.SetStartValue(Constants.CLIENT_REQUEST_SERVER_MOVEMENT ? 0 : 1);
+        requestServerMovementToggle.SetStartValue(CoreConstants.CLIENT_REQUEST_SERVER_MOVEMENT ? 0 : 1);
         requestServerMovementToggle.DropdownItemVisibleCount = 2;
 
         Hooker.Add(requestServerMovementToggle, "ValueChangedEvent", new MenuItemValueChangedEvent(_ =>
         {
             bool value = requestServerMovementToggle.ValueId == 0;
 
-            if (Constants.CLIENT_REQUEST_SERVER_MOVEMENT != value)
+            if (CoreConstants.CLIENT_REQUEST_SERVER_MOVEMENT != value)
             {
-                Constants.CLIENT_REQUEST_SERVER_MOVEMENT = value;
+                CoreConstants.CLIENT_REQUEST_SERVER_MOVEMENT = value;
                 SFDConfig.SaveConfig(SFDConfigSaveMode.Settings);
             }
         }));

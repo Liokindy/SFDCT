@@ -4,7 +4,6 @@ using Microsoft.Xna.Framework.Graphics;
 using SFD;
 using SFD.Input;
 using SFD.MenuControls;
-using SFD.States;
 using SFDCT.Configuration;
 using Rectangle = Microsoft.Xna.Framework.Rectangle;
 
@@ -65,7 +64,7 @@ internal static class ChatHandler
     [HarmonyPatch(typeof(GameChat), nameof(GameChat.Draw), [typeof(SpriteBatch), typeof(double), typeof(Vector2), typeof(Focus), typeof(bool)])]
     private static bool GameChat_Prefix_Draw_OverrideDraw(SpriteBatch spriteBatch, double elapsedGameTime, Vector2 offset, Focus focus, bool drawBackground)
     {
-        if (Constants.FontInGameChat == null)
+        if (FontHandler.FontInGameChat == null)
         {
             GameChat.ChatActive = false;
             return false;
@@ -81,10 +80,10 @@ internal static class ChatHandler
                 var backgroundWidth = GameChat.m_width + 10;
                 var backgroundHeight = GameChat.m_rows * (int)GameChat.MESSAGE_HEIGHT + GameChat.m_textbox.Height + 16;
                 var backgroundX = (int)offset.X + ((int)GameChat.LEFT_MARGIN / 2);
-                var backgroundY = GameSFD.GAME_HEIGHT + (int)offset.Y - backgroundHeight - 4;
+                var backgroundY = Resolution.GAME_HEIGHT + (int)offset.Y - backgroundHeight - 4;
                 var backgroundRectangle = new Rectangle(backgroundX, backgroundY, backgroundWidth, backgroundHeight);
 
-                spriteBatch.Draw(Constants.WhitePixel, backgroundRectangle, COLORS.MENU_BLACK_ALPHA);
+                spriteBatch.Draw(Icons.WhitePixel, backgroundRectangle, COLORS.MENU_BLACK_ALPHA);
             }
 
             GameChat.m_textbox.LocalPosition += offset;
@@ -94,7 +93,7 @@ internal static class ChatHandler
             GameChat.m_textbox.SetFocus(focus);
         }
 
-        if (GameSFD.GUIMode != ShowGUIMode.All && !GameChat.m_showChatHistory && GameSFD.Handle.CurrentState != State.MainMenu)
+        if (UIState.GUIMode != ShowGUIMode.All && !GameChat.m_showChatHistory && GameSFD.Handle.CurrentState != State.MainMenu)
         {
             return false;
         }
@@ -109,13 +108,13 @@ internal static class ChatHandler
                 GameChat.m_chatIconTimer = 0;
             }
 
-            var chatIconWidth = Constants.ChatIcon.Width;
-            var chatIconHeight = Constants.ChatIcon.Height;
+            var chatIconWidth = Icons.ChatIcon.Width;
+            var chatIconHeight = Icons.ChatIcon.Height;
 
             var chatIconUV = new Rectangle(GameChat.m_chatIconFrame * (chatIconWidth / 4), 0, chatIconHeight, chatIconHeight);
-            var chatIconRectangle = new Rectangle((int)offset.X + 12, GameSFD.GAME_HEIGHT - 32 + (int)offset.Y, 32, 32);
+            var chatIconRectangle = new Rectangle((int)offset.X + 12, Resolution.GAME_HEIGHT - 32 + (int)offset.Y, 32, 32);
 
-            spriteBatch.Draw(Constants.ChatIcon, chatIconRectangle, chatIconUV, COLORS.CHAT_ICON);
+            spriteBatch.Draw(Icons.ChatIcon, chatIconRectangle, chatIconUV, COLORS.CHAT_ICON);
         }
 
         var messageCount = GameChat.m_messages.Count;
@@ -132,7 +131,7 @@ internal static class ChatHandler
             }
 
             var messageX = offset.X + GameChat.LEFT_MARGIN;
-            var messageY = GameSFD.GAME_HEIGHTf + offset.Y - ((i - GameChat.m_scroll) * GameChat.MESSAGE_HEIGHT + GameChat.BOTTOM_MARGIN) + 2f;
+            var messageY = Resolution.GAME_HEIGHTf + offset.Y - ((i - GameChat.m_scroll) * GameChat.MESSAGE_HEIGHT + GameChat.BOTTOM_MARGIN) + 2f;
             var messagePosition = new Vector2(messageX, messageY);
             GameChat.m_messages[i].TextInfo.Draw(spriteBatch, messagePosition);
         }

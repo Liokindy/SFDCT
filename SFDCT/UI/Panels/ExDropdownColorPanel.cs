@@ -97,19 +97,19 @@ internal class ExDropdownColorPanel : Panel
             var destinationRectangle = GetColorRectangle(colorID);
 
             destinationRectangle.Inflate(-2, -2);
-            batch.Draw(Constants.WhitePixel, destinationRectangle, Color.Black);
+            batch.Draw(Icons.WhitePixel, destinationRectangle, Color.Black);
 
             if (colorID == m_selectedColorID)
             {
-                batch.Draw(Constants.WhitePixel, destinationRectangle, Color.White);
+                batch.Draw(Icons.WhitePixel, destinationRectangle, Color.White);
             }
             else
             {
-                batch.Draw(Constants.WhitePixel, destinationRectangle, Color.Gray);
+                batch.Draw(Icons.WhitePixel, destinationRectangle, Color.Gray);
             }
 
             destinationRectangle.Inflate(-2, -2);
-            batch.Draw(Constants.WhitePixel, destinationRectangle, m_colors[colorID]);
+            batch.Draw(Icons.WhitePixel, destinationRectangle, m_colors[colorID]);
         }
     }
 

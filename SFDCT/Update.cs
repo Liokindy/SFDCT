@@ -30,7 +30,7 @@ internal static class Update
         Logger.LogInfo("Checking for updates...");
 
         Version repositoryVersion;
-        Version currentVersion = new(Globals.Version.Mod.TrimStart('v', '.'));
+        Version currentVersion = new(Globals.Version.TrimStart('v', '.'));
         string repositoryVersionString;
 
         Client = new();

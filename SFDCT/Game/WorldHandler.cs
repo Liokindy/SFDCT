@@ -1,6 +1,5 @@
 ﻿using HarmonyLib;
 using SFD;
-using SFD.States;
 using SFDCT.Configuration;
 using SFDCT.Sync;
 using System.Reflection.Emit;

@@ -9,14 +9,14 @@ namespace SFDCT.Assets;
 
 internal static class SoundsLoader
 {
-    internal class SoundEffectGroupDefinition
+    private class SoundEffectGroupDefinition
     {
         internal string Key;
         internal string[] FilePaths;
         internal float VolumeModifier;
     }
 
-    internal static IEnumerable<SoundEffectGroupDefinition> ReadSoundsFile(string sfdsFilePath)
+    private static IEnumerable<SoundEffectGroupDefinition> ReadSoundsFile(string sfdsFilePath)
     {
         var definitions = new List<SoundEffectGroupDefinition>();
 
@@ -62,7 +62,7 @@ internal static class SoundsLoader
         SoundHandler.soundEffects = new();
         SoundHandler.m_recentlyPlayedSounds = new ConcurrentDictionary<string, double>();
 
-        var contents = SubContent.GetContents().Where(content => Directory.Exists(Path.Combine(content.Directory, Constants.Paths.DATA_SOUNDS)));
+        var contents = SubContent.GetContents().Where(content => Directory.Exists(Path.Combine(content.Directory, SFDPaths.DATA_SOUNDS)));
 
         var totalSounds = new List<SoundHandler.SoundEffectGroup>();
         var totalSoundDefinitions = new Dictionary<string, SoundEffectGroupDefinition>();
@@ -70,7 +70,7 @@ internal static class SoundsLoader
         // read sound definition files
         foreach (var content in contents)
         {
-            foreach (var sfdsFilePath in Directory.GetFiles(Path.Combine(content.Directory, Constants.Paths.DATA_SOUNDS), "*.sfds", SearchOption.AllDirectories))
+            foreach (var sfdsFilePath in Directory.GetFiles(Path.Combine(content.Directory, SFDPaths.DATA_SOUNDS), "*.sfds", SearchOption.AllDirectories))
             {
                 ConsoleOutput.ShowMessage(ConsoleOutputType.Loading, $"Reading sounds file: {sfdsFilePath}");
 
@@ -99,7 +99,7 @@ internal static class SoundsLoader
             // check contents in reverse so sounds can be overwritten
             foreach (var content in contents.Reverse())
             {
-                var soundsFolderPath = Path.Combine(content.Directory, Constants.Paths.DATA_SOUNDS);
+                var soundsFolderPath = Path.Combine(content.Directory, SFDPaths.DATA_SOUNDS);
 
                 for (int i = paths.Count - 1; i >= 0; i--)
                 {
@@ -112,14 +112,14 @@ internal static class SoundsLoader
 
                     try
                     {
-                        soundEffect = Content.Load<SoundEffect>(soundContentPath);
+                        soundEffect = ContentLoader.Load<SoundEffect>(soundContentPath);
                     }
                     catch (NoAudioHardwareException)
                     {
                         SoundHandler.m_soundsDisabled = true;
                         ConsoleOutput.ShowMessage(ConsoleOutputType.Loading, "Loading sounds aborted - no hardware or drivers");
 
-                        if (!SFD.Program.AutoStart)
+                        if (!CoreConstants.AutoStart)
                         {
                             MessageBox.Show("No audio hardware or drivers detected. Sounds will be disabled.", "No audio hardware or drivers!", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
                         }

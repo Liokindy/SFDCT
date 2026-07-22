@@ -1,16 +1,9 @@
 ﻿using HarmonyLib;
 using SFD;
-using SFD.CollisionGroups;
-using SFD.Colors;
-using SFD.Effects;
 using SFD.ErrorHandling;
 using SFD.GUI;
-using SFD.Loading;
 using SFD.Logging;
-using SFD.Materials;
-using SFD.Objects;
 using SFD.States;
-using SFD.Tiles;
 using SFD.UserProgression;
 using SFDCT.Assets;
 using SFDCT.Configuration;
@@ -29,73 +22,81 @@ internal static class CoreHandler
 
     internal static void HotReloadAssets()
     {
-        GameSFD game = GameSFD.Handle;
-        if (game == null) return;
-        if (game.CurrentState == State.Loading) return;
+        // TODO:
+        // improve this with comments to reference exactly why and from where these methods
+        // are called before the loading state because trying to maintain this is hell
 
-        Logger.LogInfo("Reloading assets...");
-        ConsoleOutput.ShowMessage(ConsoleOutputType.Warning, "Reloading assets...");
+        Logger.LogError("Hot-Reload not implemented.");
+        MessageStack.Show("Hot-Reload not implemented.", MessageStackType.Error);
 
-        ExConfig.Load();
+        //GameSFD game = GameSFD.Handle;
+        //if (game == null) return;
+        //if (game.CurrentState == State.Loading) return;
 
-        // These references are only loaded or created once
-        PlayerHUD.m_bouncingAmmoIcon = null;
-        PlayerHUD.m_fireAmmoIcon = null;
-        PlayerHUD.m_skullIcon = null;
-        PlayerHUD.m_throwingModeIcon = null;
-        PlayerHUD.m_weaponSlotHighlightTexture = null;
-        PlayerHUD.m_weaponSlotTexture = null;
 
-        TileDatabase.m_emptyTile = null;
-        TileDatabase.DefaultTileStructure = new TileStructure();
+        //Logger.LogInfo("Reloading assets...");
+        //ConsoleOutput.ShowMessage(ConsoleOutputType.Warning, "Reloading assets...");
 
-        Cloud.m_texture = null;
+        //ExConfig.Load();
 
-        FireNodeFlamethrowerStart.m_texture = null;
-        FireNodeSpawner.m_texture = null;
-        FireNodeTrailAir.m_texture = null;
-        FireNodeTrailGround.m_texture = null;
+        //// These references are only loaded or created once
+        //PlayerHUD.m_bouncingAmmoIcon = null;
+        //PlayerHUD.m_fireAmmoIcon = null;
+        //PlayerHUD.m_skullIcon = null;
+        //PlayerHUD.m_throwingModeIcon = null;
+        //PlayerHUD.m_weaponSlotHighlightTexture = null;
+        //PlayerHUD.m_weaponSlotTexture = null;
 
-        Spark.m_sparkTexture = null;
+        //TileDatabase.m_emptyTile = null;
+        //TileDatabase.DefaultTileStructure = new TileStructure();
 
-        SFDLogo.m_isInitialized = false;
+        //Cloud.m_texture = null;
 
-        MapThumbnailHandler.NoImage = null;
-        MapThumbnailHandler.LastNoImageLoadException = null;
+        //FireNodeFlamethrowerStart.m_texture = null;
+        //FireNodeSpawner.m_texture = null;
+        //FireNodeTrailAir.m_texture = null;
+        //FireNodeTrailGround.m_texture = null;
 
-        ObjectMolotovThrown.TrailSpawner.m_texture = null;
-        ObjectSpawnUnknown.m_spawnIndex = null;
-        ObjectStreetsweeperCrate.m_textureParachute = null;
-        ObjectSupplyCrate.m_textureParachute = null;
-        ObjectSupplyCrate.m_textureCategories = null;
-        Player.m_textureCrosshair = null;
+        //Spark.m_sparkTexture = null;
 
-        TileDatabase.m_categorizedTiles.Clear();
-        TileDatabase.m_tiles.Clear();
-        TileDatabase.m_tileKeyTranslations.Clear();
-        EffectAnimations.animations.Clear();
-        MaterialDatabase.m_materials.Clear();
-        CollisionGroupDatabase.m_collisionGroups.Clear();
-        ColorDatabase.m_colors.Clear();
-        ColorPaletteDatabase.m_palettes.Clear();
+        //SFDLogo.m_isInitialized = false;
 
-        // These loading methods are only called before the first loading state
-        LanguageHelper.PreInit();
-        LanguageFileTranslator.Load();
-        LanguageHelper.Load();
+        //MapThumbnailHandler.NoImage = null;
+        //MapThumbnailHandler.LastNoImageLoadException = null;
 
-        Textures.Initialize(game);
+        //ObjectMolotovThrown.TrailSpawner.m_texture = null;
+        //ObjectSpawnUnknown.m_spawnIndex = null;
+        //ObjectStreetsweeperCrate.m_textureParachute = null;
+        //ObjectSupplyCrate.m_textureParachute = null;
+        //ObjectSupplyCrate.m_textureCategories = null;
+        //Player.m_textureCrosshair = null;
 
-        BackgroundGrid.Load();
-        BackgroundImage.Load();
+        //TileDatabase.m_categorizedTiles.Clear();
+        //TileDatabase.m_tiles.Clear();
+        //TileDatabase.m_tileKeyTranslations.Clear();
+        //EffectAnimations.animations.Clear();
+        //MaterialDatabase.m_materials.Clear();
+        //CollisionGroupDatabase.m_collisionGroups.Clear();
+        //ColorDatabase.m_colors.Clear();
+        //ColorPaletteDatabase.m_palettes.Clear();
 
-        // Change to the first loading state
+        //// These loading methods are only called before the first loading state
+        //LanguageHelper.PreInit();
+        //LanguageFileTranslator.Load();
+        ////LanguageHelper.Load();
 
-        // force a full loading of all assets
-        ((StateLoading)game.m_states[(int)State.Loading]).m_isLoaded = false;
+        //Textures.Initialize();
 
-        game.CurrentState = State.Loading;
-        game.ChangeState(State.Loading, false);
+        //BackgroundGrid.Load();
+        //BackgroundImage.Load();
+
+        //// Change to the first loading state
+
+        //// force a full loading of all assets
+        //((StateLoading)game.m_states[(int)State.Loading]).m_isLoaded = false;
+
+        //game.CurrentState = State.Loading;
+        //game.ChangeState(State.Loading, false);
     }
 
     [HarmonyPrefix]
@@ -109,13 +110,13 @@ internal static class CoreHandler
         {
             if (mode == SAVE_MODERATOR_COMMANDS || mode == SFDConfigSaveMode.All)
             {
-                SFDConfig.ConfigHandler.UpdateValue("MODERATOR_COMMANDS", string.Join(" ", Constants.MODDERATOR_COMMANDS));
+                SFDConfig.ConfigHandler.UpdateValue("MODERATOR_COMMANDS", string.Join(" ", CoreConstants.MODDERATOR_COMMANDS));
             }
 
             if (mode == SFDConfigSaveMode.Settings || mode == SFDConfigSaveMode.All)
             {
                 SFDConfig.ConfigHandler.UpdateValue("PRIMARY_COLOR", COLORS.MENU_BLUE.ToHex());
-                SFDConfig.ConfigHandler.UpdateValue("CLIENT_REQUEST_SERVER_MOVEMENT", Constants.CLIENT_REQUEST_SERVER_MOVEMENT);
+                SFDConfig.ConfigHandler.UpdateValue("CLIENT_REQUEST_SERVER_MOVEMENT", CoreConstants.CLIENT_REQUEST_SERVER_MOVEMENT);
             }
         }
     }
@@ -186,12 +187,12 @@ internal static class CoreHandler
         // This is to prevent players from sending error reports to Mythologic,
         // show them in our console instead, because they might be caused by us and
         // not vanilla code
-        Constants.SetThreadCultureInfo();
+        ThreadCultureHandler.SetThreadCultureInfo();
 
         GameSFD gameSFD = GameSFD.Handle;
 
         int startIndex = 0;
-        string errorCaption = $"Superfighters Deluxe {Constants.VERSION}" + (supressSend ? " - Error" : " - Unhandled Error");
+        string errorCaption = $"Superfighters Deluxe {VersionInfo.VERSION}" + (supressSend ? " - Error" : " - Unhandled Error");
         string errorMessage = GlobalErrorHandler.CreateErrorMessage(exception, error, out startIndex);
 
         Logger.LogError("################");
@@ -199,7 +200,7 @@ internal static class CoreHandler
         Logger.LogError($"\t{exception}");
         Logger.LogError("");
         Logger.LogError($"Version:");
-        Logger.LogError($"\t{Constants.VERSION}");
+        Logger.LogError($"\t{VersionInfo.VERSION}");
         Logger.LogError($"Arch:");
         Logger.LogError($"\t{Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE")}");
         Logger.LogError($"ArchWOW:");
