@@ -161,20 +161,32 @@ internal static class AnimationsLoader
 
     internal static bool AnalyzeAnimation(AnimationData animationData, Animations.AnalyzeAnimation analyzeData)
     {
-        // TODO:
-        // - rewrite this check to allow more/less frames if the events are kept in the same place
-
-        if (animationData.Frames.Length != analyzeData.FrameTimes.Length)
+        int animationTimeLength = 0;
+        var animationEvents = new Dictionary<int, string>();
+        foreach (var frame in animationData.Frames)
         {
-            return false;
+            animationEvents.Add(animationTimeLength, frame.Event);
+            animationTimeLength += frame.Time;
         }
 
-        for (int j = 0; j < animationData.Frames.Length; j++)
+        int analyzeTimeLength = 0;
+        foreach (var time in analyzeData.FrameTimes) analyzeTimeLength += time;
+
+        if (animationTimeLength != analyzeTimeLength) return false; // incorrect time length
+
+        int currentTime = 0;
+        for (int i = 0; i < analyzeData.FrameTimes.Length; i++)
         {
-            if (animationData.Frames[j].Time != analyzeData.FrameTimes[j] || animationData.Frames[j].Event != analyzeData.FrameEvents[j])
+            var frameTime = analyzeData.FrameTimes[i];
+            var frameEvent = analyzeData.FrameEvents[i];
+
+            if (!string.IsNullOrEmpty(frameEvent))
             {
-                return false;
+                if (!animationEvents.TryGetValue(currentTime, out string animationFrameEvent)) return false; // no event
+                if (animationFrameEvent != frameEvent) return false; // incorrect event
             }
+
+            currentTime += frameTime;
         }
 
         return true;
