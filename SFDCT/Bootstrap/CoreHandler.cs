@@ -1,9 +1,18 @@
 ﻿using HarmonyLib;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using SFD;
+using SFD.CollisionGroups;
+using SFD.Colors;
+using SFD.Effects;
 using SFD.ErrorHandling;
 using SFD.GUI;
+using SFD.Loading;
 using SFD.Logging;
+using SFD.Materials;
+using SFD.Objects;
 using SFD.States;
+using SFD.Tiles;
 using SFD.UserProgression;
 using SFDCT.Assets;
 using SFDCT.Configuration;
@@ -22,81 +31,69 @@ internal static class CoreHandler
 
     internal static void HotReloadAssets()
     {
-        // TODO:
-        // improve this with comments to reference exactly why and from where these methods
-        // are called before the loading state because trying to maintain this is hell
+        GameSFD game = GameSFD.Handle;
+        if (game.CurrentState == State.Loading) return;
 
-        Logger.LogError("Hot-Reload not implemented.");
-        MessageStack.Show("Hot-Reload not implemented.", MessageStackType.Error);
+        Logger.LogInfo("Reloading assets...");
+        ConsoleOutput.ShowMessage(ConsoleOutputType.Warning, "Reloading assets...");
 
-        //GameSFD game = GameSFD.Handle;
-        //if (game == null) return;
-        //if (game.CurrentState == State.Loading) return;
+        // Program
+        ExConfig.Load();
 
+        // SFD
 
-        //Logger.LogInfo("Reloading assets...");
-        //ConsoleOutput.ShowMessage(ConsoleOutputType.Warning, "Reloading assets...");
+        // - Static
+        PlayerHUD.m_deadText = "";
+        PlayerHUD.m_deadTextSize = Vector2.Zero;
+        PlayerHUD.m_weaponSlotTexture = null;
+        PlayerHUD.m_weaponSlotHighlightTexture = null;
+        PlayerHUD.m_throwingModeIcon = null;
+        PlayerHUD.m_skullIcon = null;
+        PlayerHUD.m_textLife = "";
+        PlayerHUD.m_textEnergy = "";
+        PlayerHUD.m_bouncingAmmoIcon = null;
+	    PlayerHUD.m_fireAmmoIcon = null;
+        TileDatabase.m_categorizedTiles.Clear();
+        TileDatabase.m_tiles.Clear();
+        TileDatabase.m_tileKeyTranslations.Clear();
+        TileDatabase.DefaultTileStructure = new TileStructure();
+        TileDatabase.m_emptyTile = null;
+        Cloud.m_texture = null;
+        FireNodeFlamethrowerStart.m_texture = null;
+        FireNodeFlamethrowerStart.m_origin = Vector2.Zero;
+        FireNodeSpawner.m_texture = null;
+        FireNodeSpawner.m_textureOrigin = Vector2.Zero;
+        FireNodeTrailAir.m_texture = null;
+        FireNodeTrailAir.m_origin = Vector2.Zero;
+        FireNodeTrailGround.m_texture = null;
+        FireNodeTrailGround.m_origin = Vector2.Zero;
+        MuzzleFlashDynamic.m_muzzleSprites.Clear();
+        Spark.m_sparkTexture = null;
+        SFDLogo.m_isInitialized = false;
+        MapThumbnailHandler.NoImage = null;
+        MapThumbnailHandler.LastNoImageLoadException = null;
+        ObjectMolotovThrown.TrailSpawner.m_texture = null;
+        ObjectSpawnUnknown.m_spawnIndex = null;
+        ObjectStreetsweeperCrate.m_textureParachute = null;
+        ObjectSupplyCrate.m_textureParachute = null;
+        ObjectSupplyCrate.m_textureCategories = null;
+        Player.m_textureCrosshair = null;
+        EffectAnimations.animations.Clear();
+        MaterialDatabase.m_materials.Clear();
+        CollisionGroupDatabase.m_collisionGroups.Clear();
+        ColorDatabase.m_colors.Clear();
+        ColorPaletteDatabase.m_palettes.Clear();
 
-        //ExConfig.Load();
+        // before Loading
+        Textures.Initialize();
 
-        //// These references are only loaded or created once
-        //PlayerHUD.m_bouncingAmmoIcon = null;
-        //PlayerHUD.m_fireAmmoIcon = null;
-        //PlayerHUD.m_skullIcon = null;
-        //PlayerHUD.m_throwingModeIcon = null;
-        //PlayerHUD.m_weaponSlotHighlightTexture = null;
-        //PlayerHUD.m_weaponSlotTexture = null;
+        BackgroundGrid.Load();
+        BackgroundImage.Load();
 
-        //TileDatabase.m_emptyTile = null;
-        //TileDatabase.DefaultTileStructure = new TileStructure();
+        LanguageHelper.PreInit();
 
-        //Cloud.m_texture = null;
-
-        //FireNodeFlamethrowerStart.m_texture = null;
-        //FireNodeSpawner.m_texture = null;
-        //FireNodeTrailAir.m_texture = null;
-        //FireNodeTrailGround.m_texture = null;
-
-        //Spark.m_sparkTexture = null;
-
-        //SFDLogo.m_isInitialized = false;
-
-        //MapThumbnailHandler.NoImage = null;
-        //MapThumbnailHandler.LastNoImageLoadException = null;
-
-        //ObjectMolotovThrown.TrailSpawner.m_texture = null;
-        //ObjectSpawnUnknown.m_spawnIndex = null;
-        //ObjectStreetsweeperCrate.m_textureParachute = null;
-        //ObjectSupplyCrate.m_textureParachute = null;
-        //ObjectSupplyCrate.m_textureCategories = null;
-        //Player.m_textureCrosshair = null;
-
-        //TileDatabase.m_categorizedTiles.Clear();
-        //TileDatabase.m_tiles.Clear();
-        //TileDatabase.m_tileKeyTranslations.Clear();
-        //EffectAnimations.animations.Clear();
-        //MaterialDatabase.m_materials.Clear();
-        //CollisionGroupDatabase.m_collisionGroups.Clear();
-        //ColorDatabase.m_colors.Clear();
-        //ColorPaletteDatabase.m_palettes.Clear();
-
-        //// These loading methods are only called before the first loading state
-        //LanguageHelper.PreInit();
-        //LanguageFileTranslator.Load();
-        ////LanguageHelper.Load();
-
-        //Textures.Initialize();
-
-        //BackgroundGrid.Load();
-        //BackgroundImage.Load();
-
-        //// Change to the first loading state
-
-        //// force a full loading of all assets
-        //((StateLoading)game.m_states[(int)State.Loading]).m_isLoaded = false;
-
-        //game.CurrentState = State.Loading;
-        //game.ChangeState(State.Loading, false);
+        ((StateLoading)game.GetState(State.Loading)).m_isLoaded = false;
+        game.ChangeState(State.Loading, false);
     }
 
     [HarmonyPrefix]
